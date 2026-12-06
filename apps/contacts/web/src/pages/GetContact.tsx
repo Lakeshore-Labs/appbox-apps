@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
-import { BellRing, Building2, Mail, MessageSquarePlus, Pencil, Phone, Tag, Trash2, UserPlus, X } from 'lucide-react'
-import { listSharesOptions, share as give, unshare as take, type Share } from '@appbox/organization-web'
+import { BellRing, Building2, Mail, MessageSquarePlus, Pencil, Phone, Tag, Trash2, UserPlus } from 'lucide-react'
 import {
   addNoteContactMutation,
   deleteContactMutation,
@@ -30,36 +29,24 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  PrincipalPicker,
   Input,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
   Label,
   Link,
   Separator,
+  ShareDialog,
   Skeleton,
   StatusBadge,
   Textarea,
+  openSesameClient,
   toast,
   useNavigate,
+  useSharePrincipals,
 } from '@appbox/platform-web'
 import { ContactDialog, PersonAvatar, Refusal, ago } from '@/components/people'
 
 function Sharing({ id }: { id: number }) {
-  const path = { kind: 'contacts_Contact', id: String(id) }
-  const shares = useQuery(listSharesOptions({ path }))
-  const share = useMutation({
-    mutationFn: async (body: Share) => (await give({ path, body, throwOnError: true })).data,
-  })
-  const unshare = useMutation({
-    mutationFn: async (body: Share) => (await take({ path, body, throwOnError: true })).data,
-  })
-  const list = shares.data?.shares ?? []
+  const [open, setOpen] = useState(false)
+  const principals = useSharePrincipals(open)
   return (
     <Card>
       <CardHeader>
@@ -71,57 +58,19 @@ function Sharing({ id }: { id: number }) {
           A colleague you share with sees this contact and adds notes, but cannot change who it is.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <PrincipalPicker
-          who="member"
-          onChange={(h) =>
-            share.mutate(
-              { principal: { kind: 'member', id: h.id }, role: 'viewer' },
-              {
-                onSuccess: () => toast.success(`Shared with ${h.name || 'your colleague'}`),
-                onError: (e) => toast.error('Not shared', { description: e.message }),
-              },
-            )
-          }
-        />
-        <Refusal error={shares.error} title="Who has access could not be loaded" />
-        {shares.isLoading ? (
-          <Skeleton className="h-10" />
-        ) : list.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Only you can see this contact.</p>
-        ) : (
-          <ItemGroup className="flex flex-col gap-1">
-            {list.map((s) => (
-              <Item key={`${s.principal.kind}:${s.principal.id}:${s.role}`} size="sm" className="px-0">
-                <ItemMedia>
-                  <PersonAvatar name={s.principal.name || s.principal.id} size="sm" />
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="truncate">{s.principal.name || s.principal.id}</ItemTitle>
-                  <ItemDescription>{s.role === 'viewer' ? 'Sees and adds notes' : s.role}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Stop sharing with ${s.principal.name || s.principal.id}`}
-                    disabled={unshare.isPending}
-                    onClick={() =>
-                      unshare.mutate(
-                        { principal: { kind: s.principal.kind, id: s.principal.id }, role: s.role },
-                        {
-                          onSuccess: () => toast.success('Access removed'),
-                          onError: (e) => toast.error('Access not removed', { description: e.message }),
-                        },
-                      )
-                    }
-                  >
-                    <X />
-                  </Button>
-                </ItemActions>
-              </Item>
-            ))}
-          </ItemGroup>
+      <CardContent>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Share this contact
+        </Button>
+        {open && (
+          <ShareDialog
+            client={openSesameClient()}
+            resource={{ type: 'contacts_Contact', id: String(id) }}
+            title="Share this contact"
+            open
+            onOpenChange={setOpen}
+            principals={principals}
+          />
         )}
       </CardContent>
     </Card>
@@ -177,7 +126,6 @@ export function GetContact({ id }: { id: number }) {
     )
   }
   const c = contact.data
-  const isEditor = c.role === 'editor'
   const log = (notes.data ?? []).filter((n) => n.contactId.id === id).sort((a, b) => b.notedAt.localeCompare(a.notedAt))
   const nudge = (nudges.data ?? []).find((n) => n.contactId.id === id)
 
@@ -205,18 +153,16 @@ export function GetContact({ id }: { id: number }) {
       icon={<PersonAvatar name={c.name} size="lg" />}
       back={{ label: 'Contacts', onClick: () => go('/contacts') }}
       actions={
-        isEditor ? (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil />
-              Edit
-            </Button>
-            <Button variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2 />
-              Delete
-            </Button>
-          </div>
-        ) : undefined
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            <Pencil />
+            Edit
+          </Button>
+          <Button variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
+            <Trash2 />
+            Delete
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-4">
@@ -227,20 +173,18 @@ export function GetContact({ id }: { id: number }) {
             <AlertDescription>
               No note for 2 minutes — reach out, then write down what you talked about.
             </AlertDescription>
-            {nudge.role === 'editor' && (
-              <AlertAction>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={dismiss.isPending}
-                  onClick={() =>
-                    dismiss.mutate({ path: { id: nudge.id } }, { onSuccess: () => toast.success('Nudge dismissed') })
-                  }
-                >
-                  Dismiss
-                </Button>
-              </AlertAction>
-            )}
+            <AlertAction>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={dismiss.isPending}
+                onClick={() =>
+                  dismiss.mutate({ path: { id: nudge.id } }, { onSuccess: () => toast.success('Nudge dismissed') })
+                }
+              >
+                Dismiss
+              </Button>
+            </AlertAction>
           </Alert>
         )}
         <Refusal error={dismiss.error} title="The nudge was not dismissed" />
@@ -334,7 +278,6 @@ export function GetContact({ id }: { id: number }) {
                   ) : (
                     <StatusBadge variant="info-light">No notes yet</StatusBadge>
                   )}
-                  {!isEditor && <StatusBadge variant="info-outline">Shared with you</StatusBadge>}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
@@ -391,12 +334,12 @@ export function GetContact({ id }: { id: number }) {
                 </p>
               </CardContent>
             </Card>
-            {isEditor && <Sharing id={id} />}
+            <Sharing id={id} />
           </div>
         </div>
       </div>
 
-      {isEditor && <ContactDialog open={editing} onOpenChange={setEditing} contact={c} />}
+      <ContactDialog open={editing} onOpenChange={setEditing} contact={c} />
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}

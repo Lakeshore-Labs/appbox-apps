@@ -20,11 +20,10 @@
                   "type": "string"
                 },
                 "role": {
-                  "description": "A member's role on the organization: editor, viewer, or guest for neither.",
+                  "description": "A member's role: an admin administers the organization; a member reaches what is shared with them.",
                   "enum": [
-                    "editor",
-                    "viewer",
-                    "guest"
+                    "admin",
+                    "member"
                   ],
                   "type": "string"
                 },

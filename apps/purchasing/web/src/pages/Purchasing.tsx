@@ -296,14 +296,14 @@ function Orders({ me }: { me: string }) {
       )}
       <Dialog open={open !== null} onOpenChange={(v) => !v && setOpen(null)}>
         <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-          {open !== null && <OrderDetail id={open} me={me} onGone={() => setOpen(null)} />}
+          {open !== null && <OrderDetail id={open} me={me} onRemoved={() => setOpen(null)} />}
         </DialogContent>
       </Dialog>
     </div>
   )
 }
 
-function OrderDetail({ id, me, onGone }: { id: number; me: string; onGone: () => void }) {
+function OrderDetail({ id, me, onRemoved }: { id: number; me: string; onRemoved: () => void }) {
   const orders = useQuery(listPurchaseOrdersOptions())
   const suppliers = useQuery(listSuppliersOptions())
   const allLines = useQuery(listOrderLinesOptions())
@@ -457,7 +457,7 @@ function OrderDetail({ id, me, onGone }: { id: number; me: string; onGone: () =>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {draft && (
-          <Button variant="ghost" onClick={() => remove.mutate({ path: { id } }, { onSuccess: onGone })}>
+          <Button variant="ghost" onClick={() => remove.mutate({ path: { id } }, { onSuccess: onRemoved })}>
             Delete draft
           </Button>
         )}

@@ -540,7 +540,6 @@ export function Index() {
                               ))}
                             </DropdownMenuContent>
                           </DropdownMenu>
-                          {c.role === 'editor' && (
                             <>
                               <Button
                                 size="icon"
@@ -564,7 +563,6 @@ export function Index() {
                                 <Trash2 />
                               </Button>
                             </>
-                          )}
                         </div>
                       </TableCell>
                     </TableRow>

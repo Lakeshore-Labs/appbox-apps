@@ -20,8 +20,8 @@ type PostNotificationInput struct {
 	Link string `json:"link"`
 }
 
-// PostNotification posts a notification into one member's inbox; every app calls this to tell a member something.
-//appbox:role viewer
+// PostNotification posts a notification into one member's inbox; every app calls this to tell a member something. It writes a row, so its caller is an editor of Notifications.
+//appbox:role editor
 func (*App) PostNotification(ctx context.Context, in PostNotificationInput) (Notification, error) {
 	return Query(ctx).PostNotification(ctx, PostNotificationParams{
 		Recipient: in.Recipient,

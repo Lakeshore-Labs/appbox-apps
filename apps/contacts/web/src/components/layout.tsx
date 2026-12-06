@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { BellIcon, BuildingIcon, ContactIcon } from 'lucide-react'
-import { TopNav } from '@appbox/platform-web'
-import { app, pages } from '@/gen/kinds.gen'
+import { app, TopNav } from '@appbox/platform-web'
+import { pages } from '@/gen/kinds.gen'
 
 const nav = [
   {

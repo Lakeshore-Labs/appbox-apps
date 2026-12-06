@@ -3,7 +3,7 @@
   "operations": [
     {
       "name": "createFile",
-      "description": "Creates a file from the bytes the PUT of them carries, or from content, base64, when called without them, as a tool or by name; one of the two, never both. Content over the cap, 25 MB decoded, is refused.",
+      "description": "Creates a file from the bytes the PUT of them carries, or, when called without them, as a tool or by name, from text, a text file's contents as UTF-8, or from content, any other file's bytes base64; one of the three, never two. Bytes over the cap, 25 MB, are refused.",
       "input": {
         "additionalProperties": false,
         "properties": {
@@ -23,6 +23,11 @@
           },
           "name": {
             "description": "The file's name, as shown and as a download is named.",
+            "type": "string"
+          },
+          "text": {
+            "description": "A text file's contents as UTF-8 text, when the call carries no stream; at most 25 MB.",
+            "maxLength": 26214400,
             "type": "string"
           }
         },
@@ -59,15 +64,6 @@
                 "type": "string"
               },
               "parent": {
-                "type": "string"
-              },
-              "role": {
-                "description": "The actor's role on the instance, written by the gate on a list and a get.",
-                "enum": [
-                  "viewer",
-                  "editor"
-                ],
-                "readOnly": true,
                 "type": "string"
               },
               "size": {
@@ -142,15 +138,6 @@
                 "type": "string"
               },
               "parent": {
-                "type": "string"
-              },
-              "role": {
-                "description": "The actor's role on the instance, written by the gate on a list and a get.",
-                "enum": [
-                  "viewer",
-                  "editor"
-                ],
-                "readOnly": true,
                 "type": "string"
               },
               "size": {
