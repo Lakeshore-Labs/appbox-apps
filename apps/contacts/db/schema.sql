@@ -54,6 +54,7 @@ CREATE TABLE note (
   added_by   appbox.actor NOT NULL
 );
 COMMENT ON TABLE note IS 'One entry in a contact''s log.';
+COMMENT ON COLUMN note.body IS '@search';
 
 -- A reminder to reach out to a contact that has gone quiet.
 CREATE TABLE nudge (

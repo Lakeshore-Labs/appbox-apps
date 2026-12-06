@@ -7,8 +7,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/Lakeshore-Labs/appbox/sdk"
 )
 
 // AddContactInput is what addContact takes; company is the id of the company they are at.
@@ -53,13 +51,15 @@ type SearchInput struct {
 	Tag *string `json:"tag,omitempty"`
 }
 
-// SearchContacts finds the contacts you can see whose name, email or company holds the text, with the tag when one is given.
+// SearchContacts finds the contacts you can see whose name, email or company holds the text, then
+// those whose notes are nearest it in meaning, with the tag when one is given; when the notes cannot
+// be searched by meaning, the first alone.
 func (App) SearchContacts(ctx context.Context, in SearchInput) ([]Contact, error) {
-	contacts, err := sdk.Call[[]Contact](ctx, "listContacts", struct{}{})
+	contacts, err := Query(ctx).ListContacts(ctx)
 	if err != nil {
 		return nil, err
 	}
-	companies, err := sdk.Call[[]Company](ctx, "listCompanies", struct{}{})
+	companies, err := Query(ctx).ListCompanies(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -71,26 +71,36 @@ func (App) SearchContacts(ctx context.Context, in SearchInput) ([]Contact, error
 	if in.Q != nil {
 		q = strings.ToLower(strings.TrimSpace(*in.Q))
 	}
-	out := []Contact{}
+	var notes []Note
+	if q != "" {
+		notes, _ = Query(ctx).SearchNotes(ctx, strings.TrimSpace(*in.Q)) // the notes not searched by meaning, whatever the reason, no embedding model among them: the words alone
+	}
+	nearest := map[int64]int{} // each contact by the place of its nearest note
+	for i, n := range notes {
+		if _, ok := nearest[n.ContactID]; !ok {
+			nearest[n.ContactID] = i
+		}
+	}
+	words, meaning := []Contact{}, []Contact{}
 	for _, c := range contacts {
 		if in.Tag != nil && *in.Tag != "" && !slices.Contains(c.Tags, *in.Tag) {
 			continue
 		}
-		if q != "" {
-			hay := strings.ToLower(c.Name)
-			if c.Email != nil {
-				hay += "\n" + strings.ToLower(*c.Email)
-			}
-			if c.CompanyID != nil {
-				hay += "\n" + companyName[*c.CompanyID]
-			}
-			if !strings.Contains(hay, q) {
-				continue
-			}
+		hay := strings.ToLower(c.Name)
+		if c.Email != nil {
+			hay += "\n" + strings.ToLower(*c.Email)
 		}
-		out = append(out, c)
+		if c.CompanyID != nil {
+			hay += "\n" + companyName[*c.CompanyID]
+		}
+		if _, near := nearest[c.ID]; strings.Contains(hay, q) {
+			words = append(words, c)
+		} else if near {
+			meaning = append(meaning, c)
+		}
 	}
-	return out, nil
+	slices.SortFunc(meaning, func(a, b Contact) int { return nearest[a.ID] - nearest[b.ID] })
+	return append(words, meaning...), nil
 }
 
 // AddNoteInput is what addNoteContact takes.

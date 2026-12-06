@@ -27,11 +27,10 @@ export function ListNudges() {
   const nudges = useQuery(listNudgesOptions())
   const dismiss = useMutation(deleteNudgeMutation())
   const sorted = [...(nudges.data ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const dismissable = sorted.filter((n) => n.role === 'editor')
 
   const dismissAll = async () => {
     try {
-      for (const n of dismissable) await dismiss.mutateAsync({ path: { id: n.id } })
+      for (const n of sorted) await dismiss.mutateAsync({ path: { id: n.id } })
       toast.success('All caught up')
     } catch (err) {
       toast.error('Not every nudge was dismissed', { description: err instanceof Error ? err.message : undefined })
@@ -43,7 +42,7 @@ export function ListNudges() {
       title="Reach out"
       desc="Contacts with no note for 2 minutes. A note starts their clock again."
       actions={
-        dismissable.length > 1 ? (
+        sorted.length > 1 ? (
           <Button variant="outline" disabled={dismiss.isPending} onClick={dismissAll}>
             <CheckCheck />
             Dismiss all
@@ -104,22 +103,20 @@ export function ListNudges() {
                         Add a note
                       </Link>
                     </Button>
-                    {n.role === 'editor' && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={dismiss.isPending}
-                        onClick={() =>
-                          dismiss.mutate(
-                            { path: { id: n.id } },
-                            { onSuccess: () => toast.success(`Nudge about ${name} dismissed`) },
-                          )
-                        }
-                      >
-                        <X />
-                        Dismiss
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={dismiss.isPending}
+                      onClick={() =>
+                        dismiss.mutate(
+                          { path: { id: n.id } },
+                          { onSuccess: () => toast.success(`Nudge about ${name} dismissed`) },
+                        )
+                      }
+                    >
+                      <X />
+                      Dismiss
+                    </Button>
                   </ItemActions>
                 </Item>
               )

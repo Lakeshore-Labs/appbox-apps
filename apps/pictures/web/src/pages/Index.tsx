@@ -33,17 +33,8 @@ import {
   Skeleton,
   Textarea,
   fileURL,
+  base64,
 } from '@appbox/platform-web'
-
-// The bytes go to the platform's file service through putPicture; nothing keeps them here.
-function base64(f: File) {
-  return new Promise<string>((resolve, reject) => {
-    const r = new FileReader()
-    r.onload = () => resolve(String(r.result).split(',')[1] ?? '')
-    r.onerror = () => reject(r.error)
-    r.readAsDataURL(f)
-  })
-}
 
 export function Index() {
   const qc = useQueryClient()
@@ -224,84 +215,78 @@ export function Index() {
                 <p className="text-sm whitespace-pre-wrap">{open.answer ?? '—'}</p>
               </div>
             )}
-            {open.role === 'editor' && (
-              <>
-                <form
-                  className="flex items-end gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    retitle.mutate({ path: { id: open.id }, body: { title } })
-                  }}
-                >
-                  <div className="flex flex-1 flex-col gap-1">
-                    <Label htmlFor="p-title">Title</Label>
-                    <Input
-                      id="p-title"
-                      placeholder="Give it a title"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                    />
-                  </div>
-                  <Button type="submit" variant="outline" disabled={retitle.isPending || title === (open.title ?? '')}>
-                    <Pencil />
-                    Save title
-                  </Button>
-                </form>
-                {!open.prompt && (
-                  <form
-                    className="flex items-end gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      ask.mutate({ path: { id: open.id }, body: { question } }, { onSuccess: () => setQuestion('') })
-                    }}
-                  >
-                    <div className="flex flex-1 flex-col gap-1">
-                      <Label htmlFor="p-question">Ask about it</Label>
-                      <Input
-                        id="p-question"
-                        placeholder="What is in this picture?"
-                        value={question}
-                        onChange={(e) => setQuestion(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <Button type="submit" variant="outline" disabled={ask.isPending || question.trim() === ''}>
-                      <MessageCircleQuestion />
-                      Ask
-                    </Button>
-                  </form>
-                )}
-              </>
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                retitle.mutate({ path: { id: open.id }, body: { title } })
+              }}
+            >
+              <div className="flex flex-1 flex-col gap-1">
+                <Label htmlFor="p-title">Title</Label>
+                <Input
+                  id="p-title"
+                  placeholder="Give it a title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
+              <Button type="submit" variant="outline" disabled={retitle.isPending || title === (open.title ?? '')}>
+                <Pencil />
+                Save title
+              </Button>
+            </form>
+            {!open.prompt && (
+              <form
+                className="flex items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  ask.mutate({ path: { id: open.id }, body: { question } }, { onSuccess: () => setQuestion('') })
+                }}
+              >
+                <div className="flex flex-1 flex-col gap-1">
+                  <Label htmlFor="p-question">Ask about it</Label>
+                  <Input
+                    id="p-question"
+                    placeholder="What is in this picture?"
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    required
+                  />
+                </div>
+                <Button type="submit" variant="outline" disabled={ask.isPending || question.trim() === ''}>
+                  <MessageCircleQuestion />
+                  Ask
+                </Button>
+              </form>
             )}
             {dialogRefusal && (
               <p role="alert" className="text-sm text-destructive">
                 {dialogRefusal.message}
               </p>
             )}
-            {open.role === 'editor' && (
-              <DialogFooter>
-                {confirming ? (
-                  <>
-                    <Button variant="ghost" onClick={() => setConfirming(false)}>
-                      Keep it
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate({ path: { id: open.id } }, { onSuccess: close })}
-                    >
-                      <Trash2 />
-                      Delete for good
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="destructive" onClick={() => setConfirming(true)}>
-                    <Trash2 />
-                    Delete
+            <DialogFooter>
+              {confirming ? (
+                <>
+                  <Button variant="ghost" onClick={() => setConfirming(false)}>
+                    Keep it
                   </Button>
-                )}
-              </DialogFooter>
-            )}
+                  <Button
+                    variant="destructive"
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate({ path: { id: open.id } }, { onSuccess: close })}
+                  >
+                    <Trash2 />
+                    Delete for good
+                  </Button>
+                </>
+              ) : (
+                <Button variant="destructive" onClick={() => setConfirming(true)}>
+                  <Trash2 />
+                  Delete
+                </Button>
+              )}
+            </DialogFooter>
           </DialogContent>
         )}
       </Dialog>

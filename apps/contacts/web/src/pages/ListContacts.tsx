@@ -36,6 +36,7 @@ import {
   Skeleton,
   StatusBadge,
   dataGridFeatures,
+  useDebounced,
   useNavigate,
   useTable,
 } from '@appbox/platform-web'
@@ -44,12 +45,13 @@ import { ContactDialog, PersonAvatar, Refusal, ago } from '@/components/people'
 
 export function ListContacts() {
   const [q, setQ] = useState('')
+  const asked = useDebounced(q) // each search embeds its text
   const [tag, setTag] = useState('')
   const [adding, setAdding] = useState(false)
   const go = useNavigate()
 
   const found = useQuery({
-    ...searchContactsOptions({ query: { q: q || undefined, tag: tag || undefined } }),
+    ...searchContactsOptions({ query: { q: asked || undefined, tag: tag || undefined } }),
     placeholderData: (previous) => previous,
   })
   const all = useQuery(listContactsOptions())

@@ -70,7 +70,6 @@ export function GetCompany({ id }: { id: number }) {
     )
   }
   const co = company.data
-  const isEditor = co.role === 'editor'
   const people = (contacts.data ?? [])
     .filter((c) => c.companyId?.id === id)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -84,18 +83,16 @@ export function GetCompany({ id }: { id: number }) {
       icon={<PersonAvatar name={co.name} size="lg" />}
       back={{ label: 'Companies', onClick: () => go('/companies') }}
       actions={
-        isEditor ? (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil />
-              Edit
-            </Button>
-            <Button variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2 />
-              Delete
-            </Button>
-          </div>
-        ) : undefined
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            <Pencil />
+            Edit
+          </Button>
+          <Button variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
+            <Trash2 />
+            Delete
+          </Button>
+        </div>
       }
     >
       <div className="grid items-start gap-4 lg:grid-cols-3">

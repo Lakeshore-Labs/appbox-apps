@@ -34,6 +34,7 @@ import {
   TableHeader,
   TableRow,
   fileURL,
+  base64,
 } from '@appbox/platform-web'
 
 const selectClass = 'h-9 rounded-md border bg-transparent px-3 text-sm'
@@ -48,16 +49,6 @@ function size(n: number) {
     i++
   }
   return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`
-}
-
-// The bytes go to the platform's file service through putFile; nothing keeps them here.
-function base64(f: File) {
-  return new Promise<string>((resolve, reject) => {
-    const r = new FileReader()
-    r.onload = () => resolve(String(r.result).split(',')[1] ?? '')
-    r.onerror = () => reject(r.error)
-    r.readAsDataURL(f)
-  })
 }
 
 export function Index() {
